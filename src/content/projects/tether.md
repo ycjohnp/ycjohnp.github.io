@@ -27,7 +27,8 @@ facts:
   - label: Team
     value: About 8 people across mechanical, electrical and software
   - label: Stack
-    value: ESP32, ESP-NOW, ROS, URDF, motion capture, AprilTags
+    value: ESP32, ESP-NOW, ROS, URDF, MuJoCo, motion capture, AprilTags
+interactive: tether-walk
 sketches: [tether-ladder, terra, motor]
 ---
 
@@ -52,6 +53,14 @@ Tether turns a 7-DOF robotic arm into an untethered 7-DOF inchworm robot with a 
 
 - **Motion capture for localization.** SLAM is unreliable in dark, leafy outdoor conditions. AprilTags stay as the backup for docking.
 
+## Walking between ports
+
+Tether docks rather than grips. Each end is a connector that latches into a ring-shaped port, so the arm can stand anywhere a port is bolted down. I added docking to the team's simulator and built our showcase set in it: two tables, three floor discs and thirteen ports. The model at the top of this page is that set, replaying a walk from the floor to the far table.
+
+- **One end always holds.** A latch closes only when the end is within 10 mm and 3° of seated, and the simulator won't release an end unless the other one is latched. Each step backs an end 6 cm out of its port, carries it over, and lowers it into the next. All six steps of the recorded walk seated within 0.3 mm.
+- **Placed by reach.** On flat ground the arm can step up to 0.84 m between ports. That shrinks as the next port gets higher: 0.68 m at 0.44 m up, and nothing at 0.60 m. I set each distance in the set by changing one at a time and walking the whole route in physics until it failed. The gap between the tables is 0.32 m, and the walk still works at 0.58 m.
+- **What isn't modeled yet.** The latches are ideal, the end effector and battery masses haven't been measured, and fold limits stand in for self-collision. The walk shows that the geometry works, not yet that the hardware will hold.
+
 ## Where it stands
 
-As of October 2026, we're finalizing the inchworm robot's design.
+As of November 2026, the arm walks the whole showcase route in simulation while we build the hardware.

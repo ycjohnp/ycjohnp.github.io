@@ -1,0 +1,431 @@
+---
+// An interactive 3D model of Tether on the showcase set, replaying a walk recorded from the team's
+// simulator. The model and the recording are public/models/tether.json and tether.bin, made by
+// scripts/model/ (see the README there). The viewer itself is src/scripts/tether-walk.ts; it loads only
+// when this scrolls near the window, since it brings three.js and about a megabyte of meshes with it.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { url } from '../lib/url';
+
+interface Step {
+  port: number;
+  end: number;
+  across: number;
+  up: number;
+}
+const data = JSON.parse(readFileSync(join(process.cwd(), 'public/models/tether.json'), 'utf8')) as {
+  ports: { id: string }[];
+  walk: { steps: Step[]; duration: number };
+};
+
+// What each step of the route is, by the port it ends on: a short name for the row of steps, and what the
+// moving end does, to follow "End A" or "End B".
+const MOVES: Record<string, [string, string]> = {
+  floor_lily: ['To the lily', 'steps across the floor to the port in the lily'],
+  short_front: ['Up', 'climbs onto the short table'],
+  short_center: ['Follow', 'follows it up, to the middle of the table'],
+  short_bridge: ['To the edge', 'moves to the edge facing the tall table'],
+  tall_bridge: ['Across', 'reaches across the gap to the tall table'],
+  tall_center: ['Finish', 'comes over to the middle of the tall table'],
+};
+const steps = data.walk.steps.map((s) => {
+  const [name, does] = MOVES[data.ports[s.port].id];
+  const far = `${s.across.toFixed(2)} m across` + (s.up > 0.005 ? ` and ${s.up.toFixed(2)} m up` : '');
+  return { name, text: `End ${'AB'[s.end]} ${does}, ${far}.` };
+});
+// End to end: wrist, elbow and shoulder of end A, the middle, then shoulder, elbow and wrist of end B.
+const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B shoulder', 'End B elbow', 'End B wrist'];
+---
+
+<figure class="walk" data-walk data-src={url('/models/tether')}>
+  <div class="stage grid-paper">
+    <canvas tabindex="0" aria-label="3D model of Tether walking across the showcase set. Arrow keys turn the view, plus and minus zoom, space plays or pauses."
+    ></canvas>
+    <p class="status">Loading the 3D model…</p>
+    <p class="hint" aria-hidden="true">Drag to look around. Drag the arm to pose it.</p>
+    <noscript><p class="status">The 3D model needs JavaScript. The video below shows an earlier climb.</p></noscript>
+  </div>
+
+  <div class="transport">
+    <button type="button" class="ctl toggle" aria-label="Play the walk">
+      <svg class="icon-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"></path></svg>
+      <svg class="icon-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5l7 4.5-7 4.5z"></path></svg>
+    </button>
+    <div class="steps">
+      {
+        steps.map((s, i) => (
+          <button type="button" class="step" aria-label={`Step ${i + 1} of ${steps.length}: ${s.text}`}>
+            <span class="track">
+              <span class="fill" />
+            </span>
+            <span class="num">{i + 1}</span>
+            <span class="name">{s.name}</span>
+          </button>
+        ))
+      }
+    </div>
+    <button type="button" class="ctl speed" aria-label="Playback speed: 2 times. Change speed">2×</button>
+  </div>
+
+  <div class="below">
+    <p class="say" aria-live="off">
+      {
+        steps.map((s, i) => (
+          <span class="note" hidden={i > 0}>
+            Step {i + 1} of {steps.length}. {s.text}
+          </span>
+        ))
+      }
+      <span class="posing" hidden>Posed by hand, standing on end <span class="which">A</span>. Press play to go back to the recorded walk.</span>
+    </p>
+    <div class="view">
+      <button type="button" class="ctl farther" aria-label="Zoom out">−</button>
+      <button type="button" class="ctl closer" aria-label="Zoom in">+</button>
+      <button type="button" class="ctl reset">Reset view</button>
+    </div>
+  </div>
+
+  <details class="joints">
+    <summary>Joint angles</summary>
+    <div class="grid">
+      {
+        joints.map((name) => (
+          <label class="joint">
+            <span>{name}</span>
+            <output>0°</output>
+            <input type="range" min="-180" max="180" step="1" value="0" />
+          </label>
+        ))
+      }
+    </div>
+  </details>
+
+  <figcaption>
+    This is the arm's real URDF and CAD, replaying a walk I recorded from the simulator: six dock-to-dock steps, about a minute
+    of simulated time, planned with collision checks and run in MuJoCo physics. The blue ports are the ones holding the arm.
+  </figcaption>
+</figure>
+
+<script>
+  // Start the viewer when it comes within a screen of the window. Like the background sketches in
+  // Base.astro, this checks positions on scroll rather than using an IntersectionObserver, which only
+  // reports while the page is being drawn.
+  document.querySelectorAll<HTMLElement>('[data-walk]').forEach((root) => {
+    async function start() {
+      if (root.getBoundingClientRect().top > window.innerHeight * 2) return;
+      window.removeEventListener('scroll', start);
+      window.removeEventListener('resize', start);
+      try {
+        const { mount } = await import('../scripts/tether-walk');
+        await mount(root);
+      } catch (error) {
+        console.error(error);
+        const status = root.querySelector('.status');
+        if (status) status.textContent = "The 3D model couldn't load.";
+      }
+    }
+    window.addEventListener('scroll', start, { passive: true });
+    window.addEventListener('resize', start);
+    start();
+  });
+</script>
+
+<style>
+  .walk {
+    margin: 0 0 48px;
+  }
+
+  .stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    max-height: 640px;
+    width: 100%;
+    border: 1px solid var(--ink);
+    overflow: hidden;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* Up-and-down swipes still scroll the page on a phone; sideways ones turn the view. */
+    touch-action: pan-y;
+    cursor: grab;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .walk[data-ready] canvas {
+    opacity: 1;
+  }
+
+  .stage.over-arm canvas {
+    cursor: move;
+  }
+
+  .stage.dragging canvas {
+    cursor: grabbing;
+  }
+
+  canvas:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 15px;
+    text-align: center;
+  }
+
+  /* Shown until the stage is first touched. */
+  .hint {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .walk[data-ready] .stage:not(.used) .hint {
+    opacity: 1;
+  }
+
+  .transport {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .ctl {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .ctl:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .toggle svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .walk[data-playing] .icon-play,
+  .walk:not([data-playing]) .icon-pause {
+    display: none;
+  }
+
+  .speed {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One column per step, each with a line over it that fills as the step plays. Dragging along the row scrubs. */
+  .steps {
+    flex: 1;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 8px;
+    min-width: 0;
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+
+  .step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    min-height: 36px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: inherit;
+  }
+
+  .track {
+    flex: 0 0 100%;
+    height: 3px;
+    margin: 6px 0 7px;
+    background: var(--rule);
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .step.on {
+    color: var(--ink);
+  }
+
+  .step.on .fill {
+    background: var(--accent);
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .below {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-top: 10px;
+  }
+
+  .say {
+    flex: 1 1 320px;
+    margin: 0;
+    min-height: 1.6em;
+    font-size: 16px;
+  }
+
+  .view {
+    display: flex;
+    gap: 6px;
+  }
+
+  .reset {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .joints {
+    margin-top: 10px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .joints summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .joints summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .joints summary::after {
+    content: '+';
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 18px;
+  }
+
+  .joints[open] summary::after {
+    content: '−';
+  }
+
+  .joints summary:hover {
+    color: var(--accent);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px 32px;
+    padding: 4px 0 16px;
+  }
+
+  .joint {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    font-size: 14px;
+  }
+
+  .joint output {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .joint input {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  figcaption {
+    max-width: 700px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 640px) {
+    .stage {
+      aspect-ratio: 1;
+    }
+
+    .hint {
+      left: 10px;
+      font-size: 13px;
+    }
+
+    .transport {
+      gap: 8px;
+    }
+
+    .steps {
+      gap: 4px;
+    }
+
+    /* Just the numbers; the sentence under the row says what each step is. */
+    .name {
+      display: none;
+    }
+  }
+</style>

@@ -37,6 +37,9 @@ const projects = defineCollection({
       youtube: z.object({ id: z.string(), title: z.string(), caption: z.string().optional() }).optional(),
       facts: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
       links: z.array(z.object({ label: z.string(), href: z.string().url() })).default([]),
+      /** An interactive figure shown above the gallery. 'tether-walk' is the 3D model in
+          src/components/TetherWalk.astro. */
+      interactive: z.enum(['tether-walk']).optional(),
       /** Line drawings (names in src/assets/drawings/) shown faintly behind the project page. */
       sketches: z.array(z.string()).default([]),
     }),
