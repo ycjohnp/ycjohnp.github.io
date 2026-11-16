@@ -19,6 +19,7 @@ facts:
 links:
   - label: Code and design files
     href: https://github.com/ycjohnp/novel-camshaft-braille-embosser
+interactive: braille-cams
 sketches: [embosser, braille, cam-follower]
 ---
 
@@ -26,7 +27,9 @@ Commercial braille embossers cost $2,000 to $5,000 and rely on loud linear solen
 
 ## How it works
 
-A 360° servo turns a camshaft with two cams. Two print pins sit directly under the cams, and the cams are shaped so that every combination of the two pins, dot or no dot, comes up at some angle. To print a column of a braille cell, the servo turns to that angle and the head presses down.
+A 360° servo turns a camshaft with two cams. Two print pins sit directly under the cams, and the cams are shaped so that every combination of the two pins, dot or no dot, comes up at some angle. To print, the servo turns to that angle and the head presses down.
+
+The pins sit two dot columns apart, so one press makes up to two dots in the same row, one in each of two neighboring cells. The head then shifts over one column and presses again, and those two presses cover four columns. A line of text takes three passes, one for each row of dots. The demo at the top of this page runs the same sequence as the firmware.
 
 The rest of the machine is three axes:
 

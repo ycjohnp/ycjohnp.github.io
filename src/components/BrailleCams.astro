@@ -1,0 +1,456 @@
+---
+// The demo on the braille embosser page: type a word, see its cells, and watch the printhead press them in
+// the order the firmware does. The drawing and the logic are in src/scripts/braille-cams.ts, which says where
+// each piece comes from. This file draws the starting word at build time, so the figure is complete before
+// the script runs, and the script then takes it over.
+import { HEAD, PAPER_SCALE, POSITIONS, cellsFor, outline, paperMarkup, paperSize, reach, turned, type Side } from '../scripts/braille-cams';
+
+const WORD = 'hello';
+const cells = cellsFor(WORD);
+const [width, height] = paperSize(cells.length);
+const sides: Side[] = ['left', 'right'];
+// Where the camshaft waits before the first press: the position that holds neither pin.
+const REST = 2;
+const [vx, vy, vw, vh] = HEAD.view;
+const [blockTop, blockHeight] = HEAD.block;
+// A pin, from the top of its head (0) to its tip: a domed head, a shank, and a tapered point.
+const L = HEAD.pin;
+const pin = `M-1.8 1.5V1.1A1.8 1.1 0 0 1 1.8 1.1V1.5H1.1V${L - 1.3}L0.4 ${L - 0.25}A0.45 0.45 0 0 1 -0.4 ${L - 0.25}L-1.1 ${L - 1.3}V1.5Z`;
+const holds = ['Right pin', 'Both pins', 'Neither pin', 'Left pin'];
+---
+
+<figure class="braille" data-braille>
+  <div class="type">
+    <label for="braille-text">Text to emboss</label>
+    <input id="braille-text" type="text" value={WORD} maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <span class="hint">Letters, numbers, spaces, commas and periods.</span>
+  </div>
+
+  <div class="stage">
+    <div class="printhead">
+      <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img" aria-label="The printhead seen along its camshaft: a cam over each of the two print pins, above the paper">
+        <path class="sheet" d={`M${vx} ${HEAD.paper}H${vx + vw}`}></path>
+        <text class="note" x={vx + 0.4} y={HEAD.paper - 1}>paper</text>
+        <g class="moving">
+          {
+            sides.map((side) => (
+              <>
+                <circle class="full" cx={HEAD.shaft[side]} cy="0" r={HEAD.full} />
+                <g class:list={['cam', side]} transform={`translate(${HEAD.shaft[side]} 0) rotate(${turned(side, REST).toFixed(2)})`}>
+                  <path d={outline(side)} />
+                </g>
+                <circle class="bore" cx={HEAD.shaft[side]} cy="0" r="1.5" />
+              </>
+            ))
+          }
+          <rect class="block" x="-23" y={blockTop} width="46" height={blockHeight}></rect>
+          {
+            sides.map((side) => (
+              <g class:list={['pin', side]} transform={`translate(${HEAD.shaft[side]} ${reach(side, REST).toFixed(3)})`}>
+                <path d={pin} />
+              </g>
+            ))
+          }
+        </g>
+        <text class="name" x={HEAD.shaft.left} y={vy + vh - 1.2}>Left pin</text>
+        <text class="name" x={HEAD.shaft.right} y={vy + vh - 1.2}>Right pin</text>
+      </svg>
+      <ol class="angles" aria-label="The four servo angles in the firmware, and the pins each one holds down">
+        {
+          POSITIONS.map((p, i) => (
+            <li>
+              <span class="deg">{p.servo}°</span>
+              {holds[i]}
+            </li>
+          ))
+        }
+      </ol>
+      <p class="sub">Looking along the camshaft, with the cam over each pin drawn side by side. The dashed circle is the cam's full size.</p>
+    </div>
+
+    <div class="paper">
+      <svg
+        viewBox={`0 0 ${width.toFixed(1)} ${height}`}
+        style={`max-width: ${Math.round(width * PAPER_SCALE)}px`}
+        role="img"
+        aria-label={`The braille for "${WORD}", ${cells.length} cells`}
+        set:html={paperMarkup(cells)}
+      />
+      <p class="sub">The paper as you'd read it. The bracket is the head, with a ring where each pin lands.</p>
+    </div>
+  </div>
+
+  <div class="transport">
+    <button type="button" class="ctl back" aria-label="Back one press">←</button>
+    <button type="button" class="ctl toggle" aria-label="Play">
+      <svg class="icon-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"></path></svg>
+      <svg class="icon-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5l7 4.5-7 4.5z"></path></svg>
+    </button>
+    <button type="button" class="ctl forward" aria-label="Forward one press">→</button>
+    <div class="rows">
+      {
+        ['Top', 'Middle', 'Bottom'].map((name) => (
+          <button type="button" class="row" aria-label={`${name} row of dots`}>
+            <span class="track">
+              <span class="fill" />
+            </span>
+            <span>
+              {name}
+              <span class="wide"> row</span>
+            </span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <p class="say" aria-live="polite">Three passes along the line, one for each row of dots.</p>
+  <noscript><p class="say">The animation needs JavaScript. The drawing shows the word before any dots are pressed.</p></noscript>
+
+  <figcaption>
+    The cams are drawn from the dimensions in my CAD: 17 mm across, cut back 1 mm wherever a pin should be let up. The servo
+    angles and the order of the presses are the ones in the firmware. How far the shaft turns between them is drawn evenly,
+    and the real machine waits two seconds at each angle, so this runs faster than it does.
+  </figcaption>
+</figure>
+
+<script>
+  import { mount } from '../scripts/braille-cams';
+  document.querySelectorAll<HTMLElement>('[data-braille]').forEach(mount);
+</script>
+
+<style>
+  .braille {
+    margin: 0 0 48px;
+  }
+
+  .type {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+  }
+
+  .type label {
+    font-weight: 600;
+  }
+
+  .type input {
+    width: 11em;
+    max-width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 18px;
+  }
+
+  .hint {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* The printhead on the left and the paper on the right; one above the other on a narrow screen. */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    border: 1px solid var(--ink);
+    background: var(--bg);
+  }
+
+  .printhead,
+  .paper {
+    padding: 16px 20px;
+  }
+
+  .printhead {
+    border-right: 1px solid var(--rule);
+  }
+
+  .paper {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sub {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* Both drawings are in millimetres, so the line weights and type sizes here are too. */
+  .printhead svg {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.24;
+    stroke-linejoin: round;
+  }
+
+  .cam path,
+  .block {
+    fill: var(--fill);
+  }
+
+  .full {
+    stroke: var(--muted);
+    stroke-width: 0.14;
+    stroke-dasharray: 0.7 0.6;
+  }
+
+  .bore {
+    fill: var(--bg);
+  }
+
+  .pin path {
+    fill: var(--bg);
+  }
+
+  /* A pin that the cam is holding down, here and in the ring on the paper. */
+  .pin:global(.held) path {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+
+  .sheet {
+    stroke-width: 0.32;
+  }
+
+  .printhead text {
+    fill: var(--muted);
+    stroke: none;
+    font-size: 2.3px;
+  }
+
+  .name {
+    text-anchor: middle;
+  }
+
+  /* One column per servo angle, with a line over it that turns blue when the camshaft is there. */
+  .angles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+
+  .angles li {
+    padding-top: 6px;
+    border-top: 3px solid var(--rule);
+  }
+
+  .angles li:global(.on) {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  .deg {
+    display: block;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  /* The script redraws what's inside the paper drawing for each word, so these reach in from outside. */
+  .paper :global(.dot) {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 0.16;
+  }
+
+  .paper :global(.dot.made) {
+    fill: var(--ink);
+    stroke: var(--ink);
+  }
+
+  .paper :global(.blank) {
+    fill: var(--rule);
+  }
+
+  .paper :global(.letter) {
+    fill: var(--muted);
+    font-size: 2px;
+    text-anchor: middle;
+  }
+
+  .paper :global(.bar),
+  .paper :global(.over) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 0.22;
+  }
+
+  /* A ring where a pin is let up and makes no dot is dashed. */
+  .paper :global(.over) {
+    stroke-dasharray: 0.75 0.55;
+  }
+
+  .paper :global(.over.held) {
+    stroke-width: 0.34;
+    stroke-dasharray: none;
+  }
+
+  .transport {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .ctl {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .ctl:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .ctl:disabled {
+    border-color: var(--rule);
+    color: var(--rule);
+    cursor: default;
+  }
+
+  .toggle svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .braille[data-playing] .icon-play,
+  .braille:not([data-playing]) .icon-pause {
+    display: none;
+  }
+
+  /* One column per pass, each with a line over it that fills as the pass goes. Dragging along them scrubs. */
+  .rows {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+    margin-left: 6px;
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    min-height: 36px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: inherit;
+  }
+
+  .track {
+    height: 3px;
+    margin: 6px 0 7px;
+    background: var(--rule);
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .row:global(.on) {
+    color: var(--ink);
+  }
+
+  .row:global(.on) .fill {
+    background: var(--accent);
+  }
+
+  .say {
+    margin: 10px 0 0;
+    min-height: 1.6em;
+    font-size: 16px;
+  }
+
+  figcaption {
+    max-width: 700px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    .stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .printhead {
+      border-right: none;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .printhead svg {
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .printhead,
+    .paper {
+      padding: 14px;
+    }
+
+    .hint {
+      flex-basis: 100%;
+    }
+
+    .rows {
+      gap: 4px;
+    }
+
+    /* Just "Top", "Middle", "Bottom", so each stays on one line. */
+    .wide {
+      display: none;
+    }
+
+    .say {
+      min-height: 3.2em;
+    }
+  }
+</style>
