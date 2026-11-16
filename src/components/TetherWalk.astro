@@ -5,6 +5,7 @@
 // when this scrolls near the window, since it brings three.js and about a megabyte of meshes with it.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import '../styles/viewer.css';
 import { url } from '../lib/url';
 
 interface Step {
@@ -37,7 +38,7 @@ const steps = data.walk.steps.map((s) => {
 const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B shoulder', 'End B elbow', 'End B wrist'];
 ---
 
-<figure class="walk" data-walk data-src={url('/models/tether')}>
+<figure class="viewer walk" data-walk data-src={url('/models/tether')}>
   <div class="stage grid-paper">
     <canvas tabindex="0" aria-label="3D model of Tether walking across the showcase set. Arrow keys turn the view, plus and minus zoom, space plays or pauses."
     ></canvas>
@@ -81,9 +82,16 @@ const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B
     <div class="view">
       <button type="button" class="ctl farther" aria-label="Zoom out">−</button>
       <button type="button" class="ctl closer" aria-label="Zoom in">+</button>
-      <button type="button" class="ctl reset">Reset view</button>
+      <button type="button" class="ctl wordy reset">Reset view</button>
+      <button type="button" class="ctl wordy ring" aria-pressed="false">Show reach</button>
     </div>
   </div>
+
+  <p class="reach" hidden>
+    The ring is how far the free end can step on the level: 0.10 to 0.84 m between port centers. A higher port has to be
+    closer, and nothing 0.60 m up can be reached at all. From where it stands
+    now,{' '}<span class="count">0 other ports are</span> in reach, shown in a lighter blue.
+  </p>
 
   <details class="joints">
     <summary>Joint angles</summary>
@@ -131,76 +139,8 @@ const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B
 </script>
 
 <style>
-  .walk {
-    margin: 0 0 48px;
-  }
-
-  .stage {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    max-height: 640px;
-    width: 100%;
-    border: 1px solid var(--ink);
-    overflow: hidden;
-  }
-
-  canvas {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    /* Up-and-down swipes still scroll the page on a phone; sideways ones turn the view. */
-    touch-action: pan-y;
-    cursor: grab;
-    opacity: 0;
-    transition: opacity 0.5s;
-  }
-
-  .walk[data-ready] canvas {
-    opacity: 1;
-  }
-
   .stage.over-arm canvas {
     cursor: move;
-  }
-
-  .stage.dragging canvas {
-    cursor: grabbing;
-  }
-
-  canvas:focus-visible {
-    outline-offset: -4px;
-  }
-
-  .status {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0;
-    padding: 24px;
-    color: var(--muted);
-    font-size: 15px;
-    text-align: center;
-  }
-
-  /* Shown until the stage is first touched. */
-  .hint {
-    position: absolute;
-    left: 14px;
-    bottom: 10px;
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.4s;
-  }
-
-  .walk[data-ready] .stage:not(.used) .hint {
-    opacity: 1;
   }
 
   .transport {
@@ -208,28 +148,6 @@ const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B
     align-items: flex-start;
     gap: 12px;
     margin-top: 12px;
-  }
-
-  .ctl {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    min-width: 36px;
-    height: 36px;
-    padding: 0;
-    border: 1px solid var(--ink);
-    background: var(--bg);
-    color: var(--ink);
-    font: inherit;
-    font-size: 15px;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  .ctl:hover {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .toggle svg {
@@ -327,14 +245,11 @@ const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B
     font-size: 16px;
   }
 
-  .view {
-    display: flex;
-    gap: 6px;
-  }
-
-  .reset {
-    padding: 0 12px;
-    font-size: 14px;
+  .reach {
+    max-width: 700px;
+    margin: 10px 0 0;
+    font-size: 15px;
+    color: var(--body);
   }
 
   .joints {
@@ -398,23 +313,7 @@ const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B
     accent-color: var(--accent);
   }
 
-  figcaption {
-    max-width: 700px;
-    margin-top: 12px;
-    font-size: 14px;
-    color: var(--muted);
-  }
-
   @media (max-width: 640px) {
-    .stage {
-      aspect-ratio: 1;
-    }
-
-    .hint {
-      left: 10px;
-      font-size: 13px;
-    }
-
     .transport {
       gap: 8px;
     }
