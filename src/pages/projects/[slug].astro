@@ -26,7 +26,7 @@ interface Props {
 }
 
 const { project, prev, next } = Astro.props;
-const { title, tagline, summary, cover, coverAlt, gallery, video, youtube, facts, links, sketches, interactive } = project.data;
+const { title, tagline, summary, cover, coverAlt, gallery, videos, youtube, facts, links, sketches, interactive } = project.data;
 // Spread the project's drawings down the page, alternating sides. Projects without drawings of their own
 // get two of the general mechanism drawings, rotated by project so neighboring pages differ.
 const general = ['gear-pair', 'linkage', 'cam-follower'];
@@ -43,7 +43,7 @@ const { Content } = await render(project);
 // width / height ratio up front.
 const media = [
   ...(youtube ? [{ kind: 'youtube' as const, ratio: 16 / 9, caption: youtube.caption }] : []),
-  ...(video ? [{ kind: 'video' as const, ratio: video.width / video.height, caption: video.caption }] : []),
+  ...videos.map((video) => ({ kind: 'video' as const, ratio: video.width / video.height, caption: video.caption, video })),
   ...gallery.map((img) => ({ kind: 'image' as const, ratio: img.src.width / img.src.height, caption: img.caption, img })),
 ];
 ---
@@ -102,7 +102,7 @@ const media = [
                 />
               )}
               {m.kind === 'video' && (
-                <video src={url(video!.src)} poster={video!.poster && url(video!.poster)} controls muted playsinline preload="metadata" />
+                <video src={url(m.video.src)} poster={m.video.poster && url(m.video.poster)} controls muted playsinline preload="metadata" />
               )}
               {m.kind === 'image' && (
                 <Image src={m.img.src} alt={m.img.alt} widths={[600, 900, 1200]} sizes="(max-width: 640px) 100vw, 560px" />

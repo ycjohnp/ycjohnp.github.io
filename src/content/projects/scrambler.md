@@ -7,12 +7,12 @@ order: 5
 featured: true
 cover: ../../assets/projects/scrambler/full-hand.jpg
 coverAlt: The Scrambler hand, with ArUco markers on each black finger and a blue wrist cuff
-video:
-  src: media/scrambler-live-tool.mp4
-  width: 1280
-  height: 572
-  poster: media/scrambler-live-tool-poster.jpg
-  caption: FlexSense running live, flagging a finger that bends backward
+videos:
+  - src: media/scrambler-live-tool.mp4
+    width: 1280
+    height: 572
+    poster: media/scrambler-live-tool-poster.jpg
+    caption: FlexSense running live, flagging a finger that bends backward
 gallery:
   - src: ../../assets/projects/scrambler/full-hand.jpg
     alt: The Scrambler hand, with ArUco markers on each black finger and a blue wrist cuff

@@ -6,12 +6,17 @@ context: Terra Labs, spring 2026
 order: 1
 cover: ../../assets/projects/cove/arm-whiteboard.jpg
 coverAlt: The assembled Cove arm in front of a whiteboard of planning sketches
-video:
-  src: media/cove.mp4
-  width: 480
-  height: 854
-  poster: media/cove-poster.jpg
-  caption: Cove moving under ROS 2 control
+videos:
+  - src: media/cove-demo-day.mp4
+    width: 480
+    height: 848
+    poster: media/cove-demo-day-poster.jpg
+    caption: Cove pouring into a cup in front of the crowd at Demo Day
+  - src: media/cove.mp4
+    width: 480
+    height: 854
+    poster: media/cove-poster.jpg
+    caption: Cove moving under ROS 2 control
 gallery:
   - src: ../../assets/projects/cove/arm-whiteboard.jpg
     alt: The assembled Cove arm in front of a whiteboard of planning sketches
