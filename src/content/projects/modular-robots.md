@@ -29,6 +29,7 @@ facts:
 links:
   - label: Code and design files
     href: https://github.com/ycjohnp/self-assembling-modular-robots
+interactive: module-exploded
 sketches: [module, moving-loads, module-side, center-frame, pid-control, module-front, pcb-front, gears]
 ---
 

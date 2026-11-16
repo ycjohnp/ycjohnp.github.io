@@ -19,7 +19,7 @@ npm run build      # outputs dist/
 | Roles shown in "Where I've worked" | `src/data/site.ts` |
 | Dates, links, education | `src/data/profile.json`, generated from a2j |
 | Colors and type | `src/styles/global.css` |
-| The 3D model on the Tether page | `src/components/TetherWalk.astro`, data in `public/models/`, made by `scripts/model/` |
+| The 3D models on the Tether and modular robots pages | `src/components/TetherWalk.astro` and `ModuleExploded.astro`, data in `public/models/`, made by `scripts/model/` |
 
 ### Profile data from a2j
 

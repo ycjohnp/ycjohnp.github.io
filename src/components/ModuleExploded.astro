@@ -1,0 +1,301 @@
+---
+// An exploded view of one modular robot, from its CAD. The model is public/models/module.json and module.bin,
+// made from the module's STEP file by scripts/model/pack_module.py (see the README there). The viewer is
+// src/scripts/module-exploded.ts; it loads only when this scrolls near the window.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import '../styles/viewer.css';
+import { url } from '../lib/url';
+
+const data = JSON.parse(readFileSync(join(process.cwd(), 'public/models/module.json'), 'utf8')) as {
+  groups: { label: string }[];
+};
+
+// What shows under the stage while a group is pointed at, by the group's name in the model.
+const NOTES: Record<string, string> = {
+  Wheels: 'Three wheels: the left and right faces, which it drives on, and the top face.',
+  Electromagnets: 'Four electromagnets, one in each connecting face. A connection holds about 339 N.',
+  'Wheel gears': "The two 65-tooth wheel gears. Each is fixed to its wheel and turned by a gearmotor's small gear.",
+  'Bevel gears': 'Three 65-tooth bevel gears. The two on the side axles both mesh with the one under the top face.',
+  'Axles, sleeves and bearings': 'The fixed axles, with the bearings and spacers that the gears turn on.',
+  Gearmotors: 'Four 298:1 micro gearmotors on the base plate, each with a 14-tooth gear.',
+  Frame: 'The base plate, the two side plates, and the center frame that tilts between them.',
+  Battery: 'The 12 V battery.',
+  'Extension board': "The extension board I designed to carry the module's electronics.",
+};
+
+// The four gearmotors, in the order src/scripts/module-exploded.ts reads their controls: the two that turn
+// the wheels, then the two that turn the side bevel gears. `ways` names a motor's two directions, -1 then 1.
+const MOTORS = [
+  { name: 'Left wheel motor', ways: ['Back', 'Forward'] },
+  { name: 'Right wheel motor', ways: ['Back', 'Forward'] },
+  { name: 'Left bevel motor', ways: ['Down', 'Up'] },
+  { name: 'Right bevel motor', ways: ['Down', 'Up'] },
+];
+// Combinations worth trying, as what each of those four motors does: 1, -1 or 0 for off.
+const PRESETS = [
+  { name: 'Drive straight', set: [1, 1, 0, 0] },
+  { name: 'Turn on the spot', set: [1, -1, 0, 0] },
+  { name: 'Tilt the center frame', set: [0, 0, 1, 1] },
+  { name: 'Turn the top face', set: [0, 0, 1, -1] },
+  { name: 'Stop', set: [0, 0, 0, 0] },
+];
+---
+
+<figure class="viewer module" data-module data-src={url('/models/module')}>
+  <div class="stage grid-paper">
+    <canvas tabindex="0" aria-label="3D model of one robot module, which can be pulled apart or run. Arrow keys turn the view, plus and minus zoom."></canvas>
+    <p class="status">Loading the 3D model…</p>
+    <p class="hint" aria-hidden="true">Drag to look around.</p>
+    <noscript><p class="status">The 3D model needs JavaScript.</p></noscript>
+  </div>
+
+  <div class="row">
+    <div class="modes">
+      <button type="button" class="ctl wordy mode" data-mode="apart" aria-pressed="true">Pull it apart</button>
+      <button type="button" class="ctl wordy mode" data-mode="motors" aria-pressed="false">Run the motors</button>
+    </div>
+    <div class="view">
+      <button type="button" class="ctl farther" aria-label="Zoom out">−</button>
+      <button type="button" class="ctl closer" aria-label="Zoom in">+</button>
+      <button type="button" class="ctl wordy reset">Reset view</button>
+    </div>
+  </div>
+
+  <div class="apart">
+    <label class="pull">
+      <span>How far apart</span>
+      <input type="range" min="0" max="100" step="1" value="0" />
+      <output>0%</output>
+    </label>
+  </div>
+
+  <div class="motors" hidden>
+    <div class="bank">
+      {
+        MOTORS.map((m) => (
+          <div class="motor" role="group" aria-label={m.name}>
+            <span>{m.name}</span>
+            <button type="button" class="ctl wordy" data-way="-1" aria-pressed="false">{m.ways[0]}</button>
+            <button type="button" class="ctl wordy" data-way="0" aria-pressed="true">Off</button>
+            <button type="button" class="ctl wordy" data-way="1" aria-pressed="false">{m.ways[1]}</button>
+          </div>
+        ))
+      }
+    </div>
+    <div class="combos">
+      <span>Try</span>
+      {
+        PRESETS.map((p) => (
+          <button type="button" class="preset" data-set={p.set.join(',')} aria-pressed="false">
+            {p.name}
+          </button>
+        ))
+      }
+      <button type="button" class="ctl wordy covers" aria-pressed="false">Hide the frame</button>
+    </div>
+    <p class="does" aria-live="polite"></p>
+  </div>
+
+  <ul class="parts">
+    {
+      data.groups.map((g) => (
+        <li>
+          <button type="button" class="part" aria-pressed="false" data-note={NOTES[g.label]}>
+            {g.label}
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="say" aria-live="polite">Point at a part, or one of the names above, to see what it is.</p>
+
+  <figcaption>
+    One module, drawn from its CAD model. Pulled apart, it stands on its base plate and each part slides out along the axis
+    it's assembled on. With the motors running, it lies on its two wheels the way it drives. The wheels turn at the 0.2 m/s
+    a single module reached in testing, and the tilt is slowed down to watch.
+  </figcaption>
+</figure>
+
+<script>
+  // Start the viewer when it comes within a screen of the window. This checks positions on scroll rather than
+  // using an IntersectionObserver, which only reports while the page is being drawn.
+  document.querySelectorAll<HTMLElement>('[data-module]').forEach((root) => {
+    async function start() {
+      if (root.getBoundingClientRect().top > window.innerHeight * 2) return;
+      window.removeEventListener('scroll', start);
+      window.removeEventListener('resize', start);
+      try {
+        const { mount } = await import('../scripts/module-exploded');
+        await mount(root);
+      } catch (error) {
+        console.error(error);
+        const status = root.querySelector('.status');
+        if (status) status.textContent = "The 3D model couldn't load.";
+      }
+    }
+    window.addEventListener('scroll', start, { passive: true });
+    window.addEventListener('resize', start);
+    start();
+  });
+</script>
+
+<style>
+  .stage.over-part canvas {
+    cursor: pointer;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-top: 12px;
+  }
+
+  .modes {
+    display: flex;
+    gap: 6px;
+  }
+
+  .apart,
+  .motors {
+    margin-top: 12px;
+  }
+
+  /* One row per motor: its name, then back, off and forward. */
+  .bank {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 8px 40px;
+    max-width: 760px;
+  }
+
+  .motor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  .combos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+    margin-top: 10px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .preset {
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .preset:hover,
+  .preset[aria-pressed='true'] {
+    color: var(--accent);
+  }
+
+  .covers {
+    margin-left: auto;
+  }
+
+  .does {
+    max-width: 700px;
+    min-height: 3.2em;
+    margin: 8px 0 0;
+    font-size: 16px;
+  }
+
+  .pull {
+    flex: 1 1 320px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 4ch;
+    align-items: center;
+    gap: 14px;
+    max-width: 620px;
+    font-size: 16px;
+  }
+
+  .pull input {
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .pull output {
+    color: var(--muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* The groups of parts, as a row of names. Pointing at one lights it up in the model. */
+  .parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    margin: 12px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+    list-style: none;
+  }
+
+  .part {
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    border-top: 2px solid transparent;
+    margin-top: -1px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .part:hover,
+  .part.on {
+    color: var(--ink);
+    border-top-color: var(--accent);
+  }
+
+  .part[aria-pressed='true'] {
+    color: var(--accent);
+  }
+
+  .say {
+    max-width: 700px;
+    min-height: 1.6em;
+    margin: 6px 0 0;
+    font-size: 16px;
+  }
+
+  @media (max-width: 640px) {
+    .pull {
+      grid-template-columns: minmax(0, 1fr) 4ch;
+    }
+
+    .pull span {
+      grid-column: 1 / -1;
+      margin-bottom: -10px;
+    }
+
+    .parts {
+      gap: 0 16px;
+    }
+  }
+</style>

@@ -1,12 +1,13 @@
 """Pack the Tether arm (URDF + STL), the showcase set and the recorded walk for the website viewer.
 Run with a Python that has numpy and vtk:  python pack.py <description dir> <record dir> <out dir>
 Writes tether.json and tether.bin. See README.md."""
-import json, struct, sys
+import json, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import numpy as np
 import vtk
 from vtk.util.numpy_support import vtk_to_numpy
+from meshpack import Pack, quat_rpy, xyzw
 
 desc, rec, out = map(Path, sys.argv[1:4])
 out.mkdir(parents=True, exist_ok=True)
@@ -14,17 +15,6 @@ walk = json.load(open(rec / "walk.json"))
 
 # Triangle budgets for the heavy parts; everything else ships as exported.
 BUDGET = {"MingEE-male.stl": 30000, "BracketLarge_Adapter.stl": 9000, "SidePanel.stl": 9000}
-CREASE = 38.0   # degrees; sharper edges are drawn as lines
-
-
-def quat_rpy(rpy):   # URDF fixed-axis roll, pitch, yaw -> (x, y, z, w)
-    r, p, y = np.asarray(rpy) / 2
-    cr, cp, cy = np.cos([r, p, y]); sr, sp, sy = np.sin([r, p, y])
-    return [sr*cp*cy-cr*sp*sy, cr*sp*cy+sr*cp*sy, cr*cp*sy-sr*sp*cy, cr*cp*cy+sr*sp*sy]
-
-
-def xyzw(q):         # MuJoCo (w, x, y, z) -> (x, y, z, w)
-    return [q[1], q[2], q[3], q[0]]
 
 
 def nums(text, default=(0, 0, 0)):
@@ -52,61 +42,8 @@ def load_stl(path, budget=None):
     return v, f, n
 
 
-def tidy(v, f):
-    """Weld coincident vertices, drop degenerate and repeated (back-to-back) faces."""
-    key = np.round(v / max(1e-9, np.ptp(v, axis=0).max()) * 2e5).astype(np.int64)
-    _, first, inverse = np.unique(key, axis=0, return_index=True, return_inverse=True)
-    v, f = v[first], inverse.reshape(-1)[f]
-    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
-    _, keep = np.unique(np.sort(f, axis=1), axis=0, return_index=True)
-    return v, f[np.sort(keep)]
-
-
-def feature_edges(v, f, crease=CREASE):
-    """Edges where the surface turns by more than `crease`, plus open boundaries."""
-    normal = np.cross(v[f[:, 1]]-v[f[:, 0]], v[f[:, 2]]-v[f[:, 0]])
-    length = np.linalg.norm(normal, axis=1, keepdims=True)
-    normal = normal / np.maximum(length, 1e-20)
-    pairs = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
-    face = np.tile(np.arange(len(f)), 3)
-    order = np.lexsort((pairs[:, 1], pairs[:, 0]))
-    pairs, face = pairs[order], face[order]
-    same = np.all(pairs[1:] == pairs[:-1], axis=1)
-    start = np.r_[True, ~same]
-    count = np.diff(np.r_[np.flatnonzero(start), len(pairs)])
-    idx = np.flatnonzero(start)
-    edges = []
-    boundary = idx[count == 1]
-    edges.append(pairs[boundary])
-    two = idx[count == 2]
-    cos = np.einsum("ij,ij->i", normal[face[two]], normal[face[two+1]])
-    edges.append(pairs[two[cos < np.cos(np.radians(crease))]])
-    return np.concatenate(edges)
-
-
-chunks, meshes, offset = [], [], 0
-def put(array):
-    global offset
-    data = array.tobytes()
-    data += b"\0" * (-len(data) % 4)
-    chunks.append(data)
-    start = offset
-    offset += len(data)
-    return start
-
-
-def add_mesh(name, v, f, crease=CREASE, source=None):
-    v, f = tidy(v, f)
-    e = feature_edges(v, f, crease)
-    low, high = v.min(axis=0), v.max(axis=0)
-    span = np.maximum(high-low, 1e-9)
-    q = np.round((v-low)/span*65535).astype(np.uint16)
-    wide = len(v) > 65535
-    index = np.uint32 if wide else np.uint16
-    meshes.append({"name": name, "low": low.round(6).tolist(), "span": span.round(6).tolist(), "vertices": len(v),
-                   "wide": wide, "v": put(q), "faces": len(f), "f": put(f.astype(index)), "edges": len(e), "e": put(e.astype(index))})
-    print(f"{name:34s} {source or len(f):>7} -> {len(f):6d} faces, {len(v):6d} vertices, {len(e):6d} edges")
-    return len(meshes)-1
+pack = Pack()
+put, add_mesh, meshes = pack.put, pack.add_mesh, pack.meshes
 
 
 # --- robot -------------------------------------------------------------------
@@ -207,9 +144,9 @@ manifest = {
     "stance": {"end": walk["tools"].index(walk["stance"]["tool"]), "port": walk["ports"].index(walk["stance"]["port"]),
                "joints": [walk["stance"]["joints"][n] for n in walk["joints"]]},
 }
-(out / "tether.bin").write_bytes(b"".join(chunks))
+(out / "tether.bin").write_bytes(pack.bytes())
 (out / "tether.json").write_text(json.dumps(manifest, separators=(",", ":")))
-print("bin", offset, "bytes; json", (out / "tether.json").stat().st_size, "bytes;", len(track), "frames")
+print("bin", pack.offset, "bytes; json", (out / "tether.json").stat().st_size, "bytes;", len(track), "frames")
 
 # --- check: forward kinematics from the packed tree against MuJoCo's body poses ---
 def qmul(a, b):

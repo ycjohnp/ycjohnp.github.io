@@ -5,6 +5,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Sketch from '../../components/Sketch.astro';
 import BrailleCams from '../../components/BrailleCams.astro';
+import ModuleExploded from '../../components/ModuleExploded.astro';
 import TetherWalk from '../../components/TetherWalk.astro';
 import { url } from '../../lib/url';
 
@@ -86,6 +87,7 @@ const media = [
     </div>
 
     {interactive === 'tether-walk' && <TetherWalk />}
+    {interactive === 'module-exploded' && <ModuleExploded />}
     {interactive === 'braille-cams' && <BrailleCams />}
 
     {
