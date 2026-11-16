@@ -8,7 +8,7 @@ import Showcase from '../components/Showcase.astro';
 import coveCad from '../assets/projects/cove/cad-cutout.png';
 import coveWhiteboard from '../assets/projects/cove/arm-whiteboard.jpg';
 import coveExtended from '../assets/projects/cove/arm-extended.jpg';
-import tetherRender from '../assets/projects/tether/render.png';
+import tetherWalk from '../assets/projects/tether/walk-cutout.png';
 import tetherSim from '../assets/projects/tether/sim-ladder-2.jpg';
 import scramblerHand from '../assets/projects/scrambler/full-hand.jpg';
 import scramblerTest from '../assets/projects/scrambler/test-setup.jpg';
@@ -46,7 +46,17 @@ const showcase = [
   {
     project: await entry('tether'),
     shots: [
-      { src: tetherRender, alt: 'Render of Tether hanging from a ladder rung by one end', caption: 'The render' },
+      {
+        src: tetherWalk,
+        alt: 'Line render of Tether on the showcase set, stepping from a port on the floor up to one on a round table',
+        caption: 'Stepping from the floor up to a table',
+        cutout: true,
+        labels: [
+          { x: 41, y: 34, side: 'left' as const, text: 'One end latched into a port' },
+          { x: 48, y: 76, side: 'left' as const, text: 'The other end, about to let go' },
+          { x: 77, y: 71, text: 'Thirteen ports in all' },
+        ],
+      },
       { src: tetherSim, alt: 'Simulated robot mid-step on the ladder', caption: 'Climbing a ladder in simulation' },
     ],
   },
