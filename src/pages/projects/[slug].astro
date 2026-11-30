@@ -28,7 +28,7 @@ interface Props {
 }
 
 const { project, prev, next } = Astro.props;
-const { title, tagline, summary, cover, coverAlt, gallery, videos, youtube, facts, links, sketches, interactive } = project.data;
+const { title, tagline, summary, cover, coverAlt, hero, gallery, videos, youtube, facts, links, sketches, interactive } = project.data;
 // Spread the project's drawings down the page, alternating sides. Projects without drawings of their own
 // get two of the general mechanism drawings, rotated by project so neighboring pages differ.
 const general = ['gear-pair', 'linkage', 'cam-follower'];
@@ -89,6 +89,20 @@ const media = [
     {interactive === 'tether-walk' && <TetherWalk />}
     {interactive === 'module-exploded' && <ModuleExploded />}
     {interactive === 'braille-cams' && <BrailleCams />}
+
+    {
+      hero && (
+        <section class="hero">
+          <figure>
+            <Image src={hero.src} alt={hero.alt} widths={[600, 900, 1200]} sizes="(max-width: 720px) 100vw, 460px" />
+          </figure>
+          <div class="hero-text">
+            <h2>{hero.heading}</h2>
+            <p class="big">{hero.text}</p>
+          </div>
+        </section>
+      )
+    }
 
     {
       media.length > 0 && (
@@ -177,7 +191,7 @@ const media = [
         return widest ? widest[0] : img.src;
       };
 
-      document.querySelectorAll<HTMLImageElement>('.gallery img, .prose img').forEach((img) => {
+      document.querySelectorAll<HTMLImageElement>('.hero img, .gallery img, .prose img').forEach((img) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'zoom';
@@ -283,6 +297,53 @@ const media = [
 
     .meta .facts div {
       grid-template-columns: 96px minmax(0, 1fr);
+    }
+  }
+
+  /* One large photo with a heading beside it. On a narrow screen the heading goes above the photo. */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+
+  .hero figure {
+    margin: 0;
+  }
+
+  .hero img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--ink);
+  }
+
+  .hero-text {
+    order: -1;
+  }
+
+  .hero h2 {
+    margin: 0 0 12px;
+    font-size: clamp(32px, 5vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .hero p {
+    margin: 0;
+    max-width: 460px;
+  }
+
+  @media (min-width: 720px) {
+    .hero {
+      grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-text {
+      order: 0;
     }
   }
 

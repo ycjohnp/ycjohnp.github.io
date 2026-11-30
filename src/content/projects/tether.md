@@ -13,6 +13,11 @@ videos:
     height: 890
     poster: media/tether-sim-poster.jpg
     caption: Tether climbing from the ground onto a ladder in the team's simulator
+hero:
+  src: ../../assets/projects/tether/hardware.jpg
+  alt: The real Tether robot arched over a green plywood floor disc, with one end standing on the disc in the foreground and the other end down behind it
+  heading: We built it.
+  text: The real robot, powered on and standing on a floor disc with both ends down.
 gallery:
   - src: ../../assets/projects/tether/render.png
     alt: Render of Tether hanging from a ladder rung by one end
@@ -63,4 +68,4 @@ Tether docks rather than grips. Each end is a connector that latches into a ring
 
 ## Where it stands
 
-As of November 2026, the arm walks the whole showcase route in simulation while we build the hardware.
+As of November 2026, the robot is built and powered on, and it walks the whole showcase route in simulation.

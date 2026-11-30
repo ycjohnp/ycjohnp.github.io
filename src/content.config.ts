@@ -43,6 +43,9 @@ const projects = defineCollection({
       /** An interactive figure shown above the gallery: 'tether-walk' is src/components/TetherWalk.astro,
           'module-exploded' is ModuleExploded.astro, and 'braille-cams' is BrailleCams.astro. */
       interactive: z.enum(['tether-walk', 'module-exploded', 'braille-cams']).optional(),
+      /** One photo shown large, with a heading and a sentence beside it, between the interactive figure and
+          the gallery. For the photo a page most wants seen, such as the finished hardware. */
+      hero: z.object({ src: image(), alt: z.string(), heading: z.string(), text: z.string() }).optional(),
       /** Line drawings (names in src/assets/drawings/) shown faintly behind the project page. */
       sketches: z.array(z.string()).default([]),
     }),
