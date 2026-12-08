@@ -5,8 +5,8 @@ summary: A 7-DOF inchworm robot made of three wireless modules that moves by alt
 context: Terra Labs, 2026 to now
 order: 2
 featured: true
-cover: ../../assets/projects/tether/render.png
-coverAlt: Render of Tether hanging from a ladder rung by one end
+cover: ../../assets/projects/tether/showcase-arch.jpg
+coverAlt: Tether arched over its stand at the showcase, both ends down on a painted green disc
 videos:
   - src: media/tether-showcase.mp4
     width: 1280
