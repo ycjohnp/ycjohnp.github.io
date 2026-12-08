@@ -92,9 +92,26 @@ const media = [
 
     {
       hero && (
-        <section class="hero">
+        <section class:list={['hero', { 'hero-video': hero.video }]}>
           <figure>
-            <Image src={hero.src} alt={hero.alt} widths={[600, 900, 1200]} sizes="(max-width: 720px) 100vw, 460px" />
+            {hero.video ? (
+              <video
+                src={url(hero.video.src)}
+                poster={hero.video.poster && url(hero.video.poster)}
+                width={hero.video.width}
+                height={hero.video.height}
+                controls
+                muted
+                loop
+                autoplay
+                playsinline
+                preload="metadata"
+              />
+            ) : (
+              hero.src && (
+                <Image src={hero.src} alt={hero.alt!} widths={[600, 900, 1200]} sizes="(max-width: 720px) 100vw, 460px" />
+              )
+            )}
           </figure>
           <div class="hero-text">
             <h2>{hero.heading}</h2>
@@ -173,6 +190,14 @@ const media = [
   </nav>
 
   <script>
+    // A hero video plays on its own, muted, unless the reader has asked for less motion.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll<HTMLVideoElement>('.hero video[autoplay]').forEach((video) => {
+        video.removeAttribute('autoplay');
+        video.pause();
+      });
+    }
+
     // Click a photo to see it large. Each photo in the gallery and the write-up is wrapped in a button, and
     // the button opens the one <dialog> on the page with that photo in it. Escape, the Close button, or a
     // click anywhere off the photo closes it, and the browser puts focus back on the photo's button.
@@ -312,11 +337,16 @@ const media = [
     margin: 0;
   }
 
-  .hero img {
+  .hero img,
+  .hero video {
     display: block;
     width: 100%;
     height: auto;
     border: 1px solid var(--ink);
+  }
+
+  .hero video {
+    background: var(--ink);
   }
 
   .hero-text {
@@ -344,6 +374,11 @@ const media = [
 
     .hero-text {
       order: 0;
+    }
+
+    /* A video is wide, so it gets the larger share and the heading takes the narrow column. */
+    .hero.hero-video {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     }
   }
 

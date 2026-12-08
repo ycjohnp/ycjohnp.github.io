@@ -43,9 +43,22 @@ const projects = defineCollection({
       /** An interactive figure shown above the gallery: 'tether-walk' is src/components/TetherWalk.astro,
           'module-exploded' is ModuleExploded.astro, and 'braille-cams' is BrailleCams.astro. */
       interactive: z.enum(['tether-walk', 'module-exploded', 'braille-cams']).optional(),
-      /** One photo shown large, with a heading and a sentence beside it, between the interactive figure and
-          the gallery. For the photo a page most wants seen, such as the finished hardware. */
-      hero: z.object({ src: image(), alt: z.string(), heading: z.string(), text: z.string() }).optional(),
+      /** One photo or video shown large, with a heading and a sentence beside it, between the interactive
+          figure and the gallery. For what a page most wants seen, such as the finished hardware working. Give
+          `src` and `alt` for a photo, or `video` (a path in public/, as in `videos`) for a video, which plays
+          muted on a loop. */
+      hero: z
+        .object({
+          src: image().optional(),
+          alt: z.string().optional(),
+          video: z
+            .object({ src: z.string(), width: z.number(), height: z.number(), poster: z.string().optional() })
+            .optional(),
+          heading: z.string(),
+          text: z.string(),
+        })
+        .refine((h) => (h.src && h.alt) || h.video, 'A hero needs a photo with alt text, or a video.')
+        .optional(),
       /** Line drawings (names in src/assets/drawings/) shown faintly behind the project page. */
       sketches: z.array(z.string()).default([]),
     }),

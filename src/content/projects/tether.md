@@ -8,17 +8,40 @@ featured: true
 cover: ../../assets/projects/tether/render.png
 coverAlt: Render of Tether hanging from a ladder rung by one end
 videos:
+  - src: media/tether-showcase.mp4
+    width: 1280
+    height: 720
+    poster: media/tether-showcase-poster.jpg
+    caption: Moving on its stand at the showcase, at real speed
   - src: media/tether-sim.mp4
     width: 1280
     height: 890
     poster: media/tether-sim-poster.jpg
     caption: Tether climbing from the ground onto a ladder in the team's simulator
 hero:
-  src: ../../assets/projects/tether/hardware.jpg
-  alt: The real Tether robot arched over a green plywood floor disc, with one end standing on the disc in the foreground and the other end down behind it
-  heading: We built it.
-  text: The real robot, powered on and standing on a floor disc with both ends down.
+  video:
+    src: media/tether-walk-16x.mp4
+    width: 1280
+    height: 720
+    poster: media/tether-walk-16x-poster.jpg
+  heading: It walks.
+  text: On showcase night, Tether stepped from the green floor disc to the yellow one. It carried one end across and set it down in the port there, then lifted the other end free and stood up. Shown at 16× speed; the clip covers about five minutes.
 gallery:
+  - src: ../../assets/projects/tether/showcase-arch.jpg
+    alt: Tether arched over its stand at the showcase, both ends down on a painted green disc, lit orange against a white wall
+    caption: On its stand at the showcase, both ends down
+  - src: ../../assets/projects/tether/showcase-standing.jpg
+    alt: Tether standing upright on one end on the painted disc of its stand
+    caption: Standing on one end
+  - src: ../../assets/projects/tether/team.jpg
+    alt: Six team members in a row, holding Tether stretched out between them
+    caption: The team with Tether the same night
+  - src: ../../assets/projects/tether/showcase-laptop.jpg
+    alt: A laptop and a 3D mouse in the foreground, with Tether on its stand behind them
+    caption: The stand from the control side
+  - src: ../../assets/projects/tether/hardware.jpg
+    alt: The real Tether robot arched over a green plywood floor disc, with one end standing on the disc in the foreground and the other end down behind it
+    caption: Powered on in November, before the showcase
   - src: ../../assets/projects/tether/render.png
     alt: Render of Tether hanging from a ladder rung by one end
   - src: ../../assets/projects/tether/sim-editor.jpg
@@ -68,4 +91,4 @@ Tether docks rather than grips. Each end is a connector that latches into a ring
 
 ## Where it stands
 
-As of November 2026, the robot is built and powered on, and it walks the whole showcase route in simulation.
+The hardware works. On showcase night in December 2026, the real robot stepped from one floor disc to another. In simulation, it walks the whole showcase route.
