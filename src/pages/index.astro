@@ -27,24 +27,6 @@ const entry = async (id: string) => (await getEntry('projects', id))!;
 // The showcase at the top: a few images per project, renders and real photos, in this order.
 const showcase = [
   {
-    project: await entry('cove'),
-    shots: [
-      {
-        src: coveCad,
-        alt: 'CAD render of the Cove 7-DOF robotic arm',
-        caption: 'The CAD model',
-        cutout: true,
-        labels: [
-          { x: 63, y: 9, side: 'left' as const, text: 'End effector at the wrist flange' },
-          { x: 27, y: 56, side: 'left' as const, text: 'Damiao BLDC actuator, one of seven' },
-          { x: 70, y: 52, text: 'Milled aluminum brackets' },
-        ],
-      },
-      { src: coveWhiteboard, alt: 'The assembled Cove arm in front of a whiteboard of planning sketches', caption: 'The real arm, assembled' },
-      { src: coveExtended, alt: 'The arm fully extended in a living room, wired up for testing', caption: 'Fully extended, wired up for testing' },
-    ],
-  },
-  {
     project: await entry('tether'),
     shots: [
       {
@@ -64,6 +46,24 @@ const showcase = [
         caption: 'The real robot at the showcase',
       },
       { src: tetherSim, alt: 'Simulated robot mid-step on the ladder', caption: 'Climbing a ladder in simulation' },
+    ],
+  },
+  {
+    project: await entry('cove'),
+    shots: [
+      {
+        src: coveCad,
+        alt: 'CAD render of the Cove 7-DOF robotic arm',
+        caption: 'The CAD model',
+        cutout: true,
+        labels: [
+          { x: 63, y: 9, side: 'left' as const, text: 'End effector at the wrist flange' },
+          { x: 27, y: 56, side: 'left' as const, text: 'Damiao BLDC actuator, one of seven' },
+          { x: 70, y: 52, text: 'Milled aluminum brackets' },
+        ],
+      },
+      { src: coveWhiteboard, alt: 'The assembled Cove arm in front of a whiteboard of planning sketches', caption: 'The real arm, assembled' },
+      { src: coveExtended, alt: 'The arm fully extended in a living room, wired up for testing', caption: 'Fully extended, wired up for testing' },
     ],
   },
   {

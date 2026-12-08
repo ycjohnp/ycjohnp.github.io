@@ -3,7 +3,7 @@ title: Tether
 tagline: 7-DOF inchworm robot
 summary: A 7-DOF inchworm robot made of three wireless modules that moves by alternating which end grips. I'm the hardware project manager.
 context: Terra Labs, 2026 to now
-order: 2
+order: 1
 featured: true
 cover: ../../assets/projects/tether/showcase-arch.jpg
 coverAlt: Tether arched over its stand at the showcase, both ends down on a painted green disc

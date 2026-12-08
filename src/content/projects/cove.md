@@ -3,7 +3,7 @@ title: Cove
 tagline: 7-DOF robotic arm
 summary: A 7-DOF arm that a student team at Terra Labs built from scratch in 10 weeks. I designed the control architecture and did the hardware/software integration.
 context: Terra Labs, spring 2026
-order: 1
+order: 2
 cover: ../../assets/projects/cove/arm-whiteboard.jpg
 coverAlt: The assembled Cove arm in front of a whiteboard of planning sketches
 videos:
