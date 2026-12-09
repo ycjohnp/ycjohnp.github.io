@@ -1,6 +1,6 @@
 # The 3D models on the project pages
 
-Both packs share one format, written by `meshpack.py` and read in the browser by `src/scripts/line-stage.ts`:
+All three packs share one format, written by `meshpack.py` and read in the browser by `src/scripts/line-stage.ts`:
 a JSON manifest, and a binary file of 16-bit vertex positions, triangles, and the feature edges that are
 drawn as lines (edges sharper than 38°).
 
@@ -69,3 +69,29 @@ What the script does:
 
 The files are about 1.1 MB and 15 KB. The notes shown under the stage for each group are in
 `ModuleExploded.astro`, keyed by the group names in `GROUPS`.
+
+## Cove, for the intro on the Tether page
+
+`public/models/cove.json` and `cove.bin` hold the Cove arm for the animation that opens the Tether page
+(`src/components/TetherIntro.astro`, code in `src/scripts/tether-intro.ts`), where Cove is taken apart and
+rebuilt as Tether. They come from the arm's Onshape URDF export (a folder with `urdf/` and `meshes/`). It
+needs a Python with numpy and vtk.
+
+```bash
+cd scripts/model
+python pack_cove.py ~/Downloads/mvp_assembly ../../public/models
+```
+
+What the script does:
+
+- **Cuts every mesh down** to the budget in `BUDGET`. The export is 97 MB, most of it inside the actuators; the
+  pack is about 630 KB. The 5 mm screws on the small actuators aren't in `BUDGET`, so they're left out.
+- **Keeps the link tree** with its seven joints, numbered base to tip, and drops links with nothing to draw.
+- **Groups each actuator.** An actuator is several links fastened together; each gets `motor`, 0 to 6 from the
+  base. The script stops unless it finds seven joints and seven actuators.
+- **Sorts the rest** by `kind`: the base plate and pedestal, the brackets, the end effector.
+
+The intro pairs Cove's parts with Tether's by name (`TETHER_MOTORS` and `BRACKETS` in `tether-intro.ts`). The
+seven actuators and six brackets are the same CAD in both robots, with the same mesh frame, which is what lets
+a part fly from its place in one to its place in the other. If either model's link names change, update
+those two lists.

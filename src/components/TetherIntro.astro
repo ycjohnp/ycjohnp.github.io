@@ -1,0 +1,498 @@
+---
+// The opening of the Tether page: Cove comes apart and is rebuilt as Tether, with a line of text for each
+// step. It plays once on its own when the page opens at the top. Scrolling skips it, and when it finishes
+// untouched it scrolls the page down to the title. The animation is src/scripts/tether-intro.ts; the two
+// models are public/models/cove.* and tether.* (see scripts/model/README.md).
+import { url } from '../lib/url';
+
+// One caption per beat, in the order of BEATS in tether-intro.ts.
+const captions: [string, string?][] = [
+  ['This is Cove.', 'A 7-DOF arm: seven motors bolted to a table and wired from end to end.'],
+  ['What if it were an inchworm?'],
+  ['Keep the seven motors.', 'Take the rest away, and build three modules around them.'],
+  ['Break the wiring between the modules.'],
+  ['Give each one a radio.', 'They talk over ESP-NOW on the 5 GHz band.'],
+  ['And a battery of its own.', '5,000 mAh in each end module, and two in parallel in the middle.'],
+  ['Three modules, and no wires between them.'],
+  ['The middle joint turns all the way around.', 'A full 360°, as many times as it needs. Cove’s joint limits left some poses out of reach.'],
+  ['That’s Tether.', 'It walks by switching which end holds on.'],
+  ['Bolt down more ports, and it could go anywhere.', 'Along a beam, up a mast, or hanging underneath. One robot, or a crew of them.'],
+];
+---
+
+<section class="intro" data-intro data-cove={url('/models/cove')} data-tether={url('/models/tether')} aria-label="How Cove became Tether">
+  <div class="stage">
+    <canvas tabindex="0" aria-label="Animation: the Cove arm is taken apart and rebuilt as Tether. Drag to look around, space plays or pauses."
+    ></canvas>
+    <p class="status">Loading…</p>
+    <span class="angle" aria-hidden="true"></span>
+  </div>
+
+  <div class="over">
+    <div class="captions">
+      {
+        captions.map(([head, sub]) => (
+          <p class="caption">
+            <strong>{head}</strong>
+            {sub && <span>{sub}</span>}
+          </p>
+        ))
+      }
+    </div>
+
+    <div class="bar">
+      <button type="button" class="toggle" aria-label="Pause">
+        <svg class="icon-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"></path></svg>
+        <svg class="icon-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5l7 4.5-7 4.5z"></path></svg>
+        <svg class="icon-again" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.6-3.4M3.2 2.6v2.6h2.6"></path></svg>
+      </button>
+      <div class="beats">
+        {
+          captions.map(([head], i) => (
+            <button type="button" class="beat" aria-label={`Step ${i + 1} of ${captions.length}: ${head}`}>
+              <span class="track">
+                <span class="fill" />
+              </span>
+            </button>
+          ))
+        }
+      </div>
+      <a class="skip-intro" href="#about-tether">
+        <span class="skip-words">Scroll down to skip</span>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5v10.5M3.5 8.8L8 13.2l4.5-4.4"></path></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import type { Intro } from '../scripts/tether-intro';
+
+  const root = document.querySelector<HTMLElement>('section[data-intro]');
+  if (root) start(root);
+
+  async function start(root: HTMLElement) {
+    const page = document.documentElement;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // While this is set, the walk viewer further down waits to load its own copy of the model (TetherWalk.astro).
+    const hold = (on: boolean) => {
+      if (on === (page.dataset.opening === 'playing')) return;
+      if (on) page.dataset.opening = 'playing';
+      else delete page.dataset.opening;
+      if (!on) window.dispatchEvent(new Event('resize'));
+    };
+    const atTop = () => window.scrollY < 8;
+    if (atTop() && !calm) hold(true);
+
+    let intro: Intro | null = null;
+    try {
+      intro = await (await import('../scripts/tether-intro')).mount(root);
+    } catch (error) {
+      console.error(error);
+    }
+    if (!intro) {
+      // No WebGL, or the models didn't load: the page starts at its title, as it did before.
+      root.hidden = true;
+      hold(false);
+      return;
+    }
+
+    const toggle = root.querySelector<HTMLButtonElement>('.toggle')!;
+    const bar = root.querySelector<HTMLElement>('.beats')!;
+    const tabs = [...root.querySelectorAll<HTMLElement>('.beat')];
+    const fills = tabs.map((t) => t.querySelector<HTMLElement>('.fill')!);
+    const captions = [...root.querySelectorAll<HTMLElement>('.caption')];
+    const skip = root.querySelector<HTMLAnchorElement>('.skip-intro')!;
+    const next = document.getElementById('about-tether');
+    const { beats, end } = intro;
+    const stops = [...beats.slice(1), end];
+
+    // The visitor has taken over once they scroll, pause, scrub or replay. After that the page is never
+    // scrolled for them.
+    let theirs = !atTop() || calm;
+    let gliding = 0;
+    let shown = -1;
+    let state = '';
+
+    intro.onChange(() => {
+      const t = intro!.time;
+      const beat = Math.max(0, beats.findLastIndex((at) => at <= t));
+      beats.forEach((at, i) => (fills[i].style.transform = `scaleX(${Math.min(1, Math.max(0, (t - at) / (stops[i] - at))).toFixed(4)})`));
+      if (beat !== shown) {
+        shown = beat;
+        captions.forEach((c, i) => c.classList.toggle('on', i === beat));
+        tabs.forEach((tab, i) => tab.classList.toggle('on', i === beat));
+      }
+      const now = intro!.playing ? 'playing' : intro!.done ? 'done' : 'paused';
+      if (now === state) return;
+      const was = state;
+      const finished = now === 'done' && was === 'playing';
+      state = now;
+      root.dataset.state = now;
+      toggle.setAttribute('aria-label', now === 'playing' ? 'Pause' : now === 'done' ? 'Play again' : 'Play');
+      if (was === 'playing') hold(false);
+      if (finished && !theirs && atTop() && !root.querySelector('.stage.dragging')) glide();
+    });
+
+    // Scroll the title up to the top of the window, slowly enough to follow. Any scrolling of their own stops it.
+    function glide() {
+      if (!next) return;
+      const from = window.scrollY;
+      const to = from + next.getBoundingClientRect().top - 12;
+      const began = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - began) / 1100);
+        window.scrollTo(0, from + (to - from) * (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2));
+        gliding = k < 1 ? requestAnimationFrame(step) : 0;
+      };
+      gliding = requestAnimationFrame(step);
+    }
+    const takeOver = () => {
+      theirs = true;
+      hold(false);
+      if (gliding) cancelAnimationFrame(gliding);
+      gliding = 0;
+    };
+    window.addEventListener('wheel', takeOver, { passive: true });
+    window.addEventListener('touchmove', takeOver, { passive: true });
+    window.addEventListener('keydown', (e) => ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key) && takeOver());
+    window.addEventListener('scroll', () => !gliding && !atTop() && takeOver(), { passive: true });
+
+    toggle.addEventListener('click', () => {
+      takeOver();
+      if (intro!.playing) intro!.pause();
+      else intro!.play();
+    });
+
+    // Drag along the row of beats to scrub; each beat is the same width whatever its length.
+    function scrub(e: PointerEvent) {
+      let i = tabs.findIndex((t) => e.clientX < t.getBoundingClientRect().right);
+      if (i < 0) i = tabs.length - 1;
+      const box = tabs[i].getBoundingClientRect();
+      const part = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+      intro!.seek(beats[i] + part * (stops[i] - beats[i]));
+    }
+    let resume = false;
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      takeOver();
+      bar.setPointerCapture(e.pointerId);
+      resume = intro!.playing;
+      intro!.pause();
+      scrub(e);
+    });
+    bar.addEventListener('pointermove', (e) => bar.hasPointerCapture(e.pointerId) && scrub(e));
+    bar.addEventListener('pointerup', (e) => {
+      if (!bar.hasPointerCapture(e.pointerId)) return;
+      bar.releasePointerCapture(e.pointerId);
+      if (resume) intro!.play();
+    });
+    // From the keyboard: Enter on a beat plays from its start.
+    tabs.forEach((tab, i) =>
+      tab.addEventListener('click', (e) => {
+        if (e.detail !== 0) return;
+        takeOver();
+        intro!.seek(beats[i]);
+        intro!.play();
+      }),
+    );
+
+    skip.addEventListener('click', (e) => {
+      e.preventDefault();
+      takeOver();
+      next?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    // Someone who asked for less motion, or who arrived partway down the page, gets the finished robot and a play button.
+    if (theirs) intro.seek(end);
+    intro.stage.start();
+    if (!theirs) intro.play();
+  }
+</script>
+
+<style>
+  /* As tall as the window under the header, and as wide as the window: the rest of the page starts below the fold. */
+  .intro {
+    position: relative;
+    width: 100vw;
+    height: calc(100svh - 96px);
+    min-height: 440px;
+    margin: 0 calc(50% - 50vw);
+    border-bottom: 1px solid var(--ink);
+    overflow: hidden;
+  }
+
+  /* Without scripts there is nothing to show here. */
+  :global(html:not(.js)) .intro {
+    display: none;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* Up-and-down swipes still scroll the page on a phone; sideways ones turn the view. */
+    touch-action: pan-y;
+    cursor: grab;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  .intro[data-ready] canvas {
+    opacity: 1;
+  }
+
+  .stage:global(.dragging) canvas {
+    cursor: grabbing;
+  }
+
+  canvas:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* The angle beside the arc when the middle joint turns; the script moves it from the middle of the stage. */
+  .angle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: 17px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* The captions and the bar sit over the stage, in the page's column. Only the controls take the pointer,
+     so the model can be dragged through the rest. */
+  .over {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 32px 20px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  .intro[data-ready] .over {
+    opacity: 1;
+  }
+
+  .captions {
+    display: grid;
+    margin-bottom: 22px;
+  }
+
+  /* All in one cell, so the block is as tall as the longest and nothing moves when they change. */
+  .caption {
+    grid-area: 1 / 1;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 620px;
+    margin: 0;
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 0.35s,
+      transform 0.35s;
+  }
+
+  .caption.on {
+    opacity: 1;
+    transform: none;
+    transition-duration: 0.6s;
+    transition-delay: 0.2s;
+  }
+
+  /* A soft edge of the page color, for where a caption crosses part of the drawing. */
+  .caption {
+    text-shadow:
+      0 0 3px var(--bg),
+      0 0 10px var(--bg),
+      0 0 22px var(--bg);
+  }
+
+  .caption strong {
+    font-size: clamp(28px, 4.2vw, 46px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .caption span {
+    max-width: 520px;
+    font-size: clamp(16px, 1.6vw, 19px);
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bar > * {
+    pointer-events: auto;
+  }
+
+  .toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .toggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .toggle svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .toggle svg {
+    display: none;
+  }
+
+  .intro[data-state='playing'] .icon-pause,
+  .intro[data-state='paused'] .icon-play,
+  .intro[data-state='done'] .icon-again {
+    display: block;
+  }
+
+  /* One line per beat, filling as it plays. Dragging along the row scrubs. */
+  .beats {
+    flex: 1;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 6px;
+    max-width: 420px;
+    min-width: 0;
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+
+  .beat {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: inherit;
+  }
+
+  .track {
+    flex: 1;
+    height: 3px;
+    background: var(--rule);
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .beat.on .fill {
+    background: var(--accent);
+  }
+
+  .skip-intro {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    margin-left: auto;
+    font-size: 15px;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .skip-intro:hover {
+    color: var(--accent);
+  }
+
+  .skip-intro svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The arrow nods while the piece plays. */
+  @media (prefers-reduced-motion: no-preference) {
+    .intro[data-state='playing'] .skip-intro svg {
+      animation: nod 1.8s ease-in-out infinite;
+    }
+  }
+
+  @keyframes nod {
+    50% {
+      transform: translateY(4px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .intro {
+      height: calc(100svh - 120px);
+    }
+
+    .over {
+      padding: 0 20px 14px;
+    }
+
+    .captions {
+      margin-bottom: 14px;
+    }
+
+    .bar {
+      gap: 10px;
+    }
+  }
+</style>

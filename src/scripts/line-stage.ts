@@ -232,7 +232,8 @@ export function createStage(root: HTMLElement, options: StageOptions) {
 
   function tick(now: number) {
     pending = 0;
-    const dt = Math.min((now - last) / 1000, 0.1);
+    // A frame's timestamp can be a little earlier than the clock was when `last` was set, so never go backwards.
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
     last = now;
     let again = false;
     if (visible) for (const each of tickers) again = each(dt) || again;
@@ -373,6 +374,7 @@ export function createStage(root: HTMLElement, options: StageOptions) {
   return {
     stage,
     canvas,
+    renderer,
     scene,
     world,
     camera,

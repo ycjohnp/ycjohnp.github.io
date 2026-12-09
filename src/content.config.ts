@@ -43,6 +43,8 @@ const projects = defineCollection({
       /** An interactive figure shown above the gallery: 'tether-walk' is src/components/TetherWalk.astro,
           'module-exploded' is ModuleExploded.astro, and 'braille-cams' is BrailleCams.astro. */
       interactive: z.enum(['tether-walk', 'module-exploded', 'braille-cams']).optional(),
+      /** An animation that opens the page, above the title: 'cove-to-tether' is src/components/TetherIntro.astro. */
+      intro: z.enum(['cove-to-tether']).optional(),
       /** One photo or video shown large, with a heading and a sentence beside it, between the interactive
           figure and the gallery. For what a page most wants seen, such as the finished hardware working. Give
           `src` and `alt` for a photo, or `video` (a path in public/, as in `videos`) for a video, which plays

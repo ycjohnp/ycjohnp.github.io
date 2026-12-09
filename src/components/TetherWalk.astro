@@ -120,7 +120,10 @@ const joints = ['End A wrist', 'End A elbow', 'End A shoulder', 'Middle', 'End B
   // reports while the page is being drawn.
   document.querySelectorAll<HTMLElement>('[data-walk]').forEach((root) => {
     async function start() {
-      if (root.getBoundingClientRect().top > window.innerHeight * 2) return;
+      // While the intro at the top of the page is playing (TetherIntro.astro), wait until this is nearly on
+      // screen, so the two don't load their models at once. The intro sends a resize event when it lets go.
+      const ahead = document.documentElement.dataset.opening === 'playing' ? 0.2 : 2;
+      if (root.getBoundingClientRect().top > window.innerHeight * (1 + ahead)) return;
       window.removeEventListener('scroll', start);
       window.removeEventListener('resize', start);
       try {

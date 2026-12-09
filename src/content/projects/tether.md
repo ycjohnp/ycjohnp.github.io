@@ -57,6 +57,7 @@ facts:
   - label: Stack
     value: ESP32, ESP-NOW, ROS, URDF, MuJoCo, motion capture, AprilTags
 interactive: tether-walk
+intro: cove-to-tether
 sketches: [tether-ladder, terra, motor]
 ---
 
