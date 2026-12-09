@@ -8,6 +8,7 @@ import BrailleCams from '../../components/BrailleCams.astro';
 import ModuleExploded from '../../components/ModuleExploded.astro';
 import TetherWalk from '../../components/TetherWalk.astro';
 import TetherIntro from '../../components/TetherIntro.astro';
+import CalloutFigure from '../../components/CalloutFigure.astro';
 import { url } from '../../lib/url';
 
 // Link-preview cards from scripts/og-card.py, by project id. A project without one uses its cover photo.
@@ -29,7 +30,8 @@ interface Props {
 }
 
 const { project, prev, next } = Astro.props;
-const { title, tagline, summary, cover, coverAlt, hero, gallery, videos, youtube, facts, links, sketches, interactive, intro } = project.data;
+const { title, tagline, summary, cover, coverAlt, hero, callouts, gallery, videos, youtube, facts, links, sketches, interactive, intro } =
+  project.data;
 // Spread the project's drawings down the page, alternating sides. Projects without drawings of their own
 // get two of the general mechanism drawings, rotated by project so neighboring pages differ.
 const general = ['gear-pair', 'linkage', 'cam-follower'];
@@ -119,6 +121,17 @@ const media = [
             <h2>{hero.heading}</h2>
             <p class="big">{hero.text}</p>
           </div>
+        </section>
+      )
+    }
+
+    {
+      callouts && (
+        <section class="callouts">
+          <CalloutFigure src={callouts.src} alt={callouts.alt} callouts={callouts.parts}>
+            <h2>{callouts.heading}</h2>
+            <p>{callouts.text}</p>
+          </CalloutFigure>
         </section>
       )
     }
@@ -382,6 +395,20 @@ const media = [
     .hero.hero-video {
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     }
+  }
+
+  .callouts {
+    margin-bottom: 48px;
+  }
+
+  .callouts h2 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  .callouts p {
+    color: var(--body);
   }
 
   /* Every item keeps its own shape. Each one's starting width and its share of spare room are both in

@@ -8,8 +8,10 @@ interface Callout {
   /** Where the leader line points, as % of the image width/height. */
   x: number;
   y: number;
-  /** Which side of the point the balloon sits on. */
-  side?: 'left' | 'right';
+  /** Which side of the point the balloon sits on. Left and right use a short leader; up and down run the
+      leader to `to`, as % of the image height, so the number can sit clear of the object. */
+  side?: 'left' | 'right' | 'up' | 'down';
+  to?: number;
   text: string;
 }
 
@@ -20,23 +22,42 @@ interface Props {
 }
 
 const { src, alt, callouts } = Astro.props;
+// A photo much wider than it is tall gets the full width, with the text and parts list under it.
+const wide = src.width / src.height > 1.8;
+
+// A vertical balloon spans from its point to its number: the dot's center (3px in from its end) lands on the
+// point and the number's center (14px in) on `to`.
+const place = (c: Callout) => {
+  if (c.side === 'up') {
+    const to = c.to ?? 8;
+    return `left: ${c.x}%; top: calc(${to}% - 14px); height: calc(${c.y - to}% + 17px)`;
+  }
+  if (c.side === 'down') {
+    const to = c.to ?? 92;
+    return `left: ${c.x}%; top: calc(${c.y}% - 3px); height: calc(${to - c.y}% + 17px)`;
+  }
+  return `left: ${c.x}%; top: ${c.y}%`;
+};
 ---
 
-<div class="callout-figure">
+<div class:list={['callout-figure', { wide }]}>
   <figure class="drawing grid-paper">
-    <Image src={src} alt={alt} widths={[640, 960]} sizes="(max-width: 900px) 100vw, 720px" />
-    {
-      callouts.map((c, i) => (
-        <span class:list={['balloon', c.side ?? 'right']} style={`left: ${c.x}%; top: ${c.y}%`} aria-hidden="true">
-          <span class="dot" />
-          <span class="leader" />
-          <span class="num">{i + 1}</span>
-        </span>
-      ))
-    }
+    <!-- The balloons are placed on this frame, which is exactly the size of the image. -->
+    <div class="frame">
+      <Image src={src} alt={alt} widths={wide ? [960, 1400, 1800] : [640, 960]} sizes={wide ? '(max-width: 1240px) 100vw, 1200px' : '(max-width: 900px) 100vw, 720px'} />
+      {
+        callouts.map((c, i) => (
+          <span class:list={['balloon', c.side ?? 'right']} style={place(c)} aria-hidden="true">
+            <span class="dot" />
+            <span class="leader" />
+            <span class="num">{i + 1}</span>
+          </span>
+        ))
+      }
+    </div>
   </figure>
   <div class="side">
-    <slot />
+    <div class="intro"><slot /></div>
     <ol class="parts">
       {
         callouts.map((c, i) => (
@@ -59,17 +80,25 @@ const { src, alt, callouts } = Astro.props;
   }
 
   .drawing {
-    position: relative;
+    display: flex;
+    align-items: center;
     flex: 999 1 560px;
     min-width: 0;
     margin: 0;
     border-right: 1px solid var(--ink);
   }
 
+  .frame {
+    position: relative;
+    width: 100%;
+  }
+
   /* Give it an image with a transparent background (scripts/cutout.py makes one from a render on white), so
      the grid shows around it in both light and dark mode. */
   .drawing img {
+    display: block;
     width: 100%;
+    height: auto;
   }
 
   .balloon {
@@ -82,6 +111,28 @@ const { src, alt, callouts } = Astro.props;
   .balloon.left {
     flex-direction: row-reverse;
     transform: translate(-100%, -50%);
+  }
+
+  .balloon.up,
+  .balloon.down {
+    flex-direction: column;
+    transform: translateX(-50%);
+  }
+
+  .balloon.up {
+    flex-direction: column-reverse;
+  }
+
+  .balloon.up .leader,
+  .balloon.down .leader {
+    flex: 1;
+    width: 1px;
+    height: auto;
+  }
+
+  .balloon .num,
+  .balloon .dot {
+    flex: none;
   }
 
   .dot {
@@ -120,8 +171,37 @@ const { src, alt, callouts } = Astro.props;
     gap: 20px;
   }
 
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
   .side :global(p) {
     margin: 0;
+  }
+
+  /* A wide photo spans the top; the text and parts list share the row under it, the list in two columns. */
+  .wide .drawing {
+    flex-basis: 100%;
+    padding: 24px 0;
+    border-right: none;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  @media (min-width: 900px) {
+    .wide .side {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .wide .parts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+    }
   }
 
   .parts {

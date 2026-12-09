@@ -61,6 +61,27 @@ const projects = defineCollection({
         })
         .refine((h) => (h.src && h.alt) || h.video, 'A hero needs a photo with alt text, or a video.')
         .optional(),
+      /** A photo with numbered callouts and a matching parts list (src/components/CalloutFigure.astro), shown
+          after the hero. Give it a photo with a transparent background (scripts/cutout.py). Each part's `x`
+          and `y` are where its leader points, as % of the photo's width and height; `side` is which side of
+          that point the number sits on; for up and down, `to` is how far its leader runs, as % of the height. */
+      callouts: z
+        .object({
+          src: image(),
+          alt: z.string(),
+          heading: z.string(),
+          text: z.string(),
+          parts: z.array(
+            z.object({
+              x: z.number(),
+              y: z.number(),
+              side: z.enum(['left', 'right', 'up', 'down']).optional(),
+              to: z.number().optional(),
+              text: z.string(),
+            }),
+          ),
+        })
+        .optional(),
       /** Line drawings (names in src/assets/drawings/) shown faintly behind the project page. */
       sketches: z.array(z.string()).default([]),
     }),
