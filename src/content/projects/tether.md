@@ -13,11 +13,6 @@ videos:
     height: 720
     poster: media/tether-showcase-poster.jpg
     caption: Moving on its stand at the showcase, at real speed
-  - src: media/tether-sim.mp4
-    width: 1280
-    height: 890
-    poster: media/tether-sim-poster.jpg
-    caption: Tether climbing from the ground onto a ladder in the team's simulator
 hero:
   video:
     src: media/tether-walk-16x.mp4
@@ -44,9 +39,10 @@ gallery:
     caption: Powered on in November, before the showcase
   - src: ../../assets/projects/tether/render.png
     alt: Render of Tether hanging from a ladder rung by one end
+    caption: An early attempt at inchworm locomotion, hanging from a ladder rung by one end
   - src: ../../assets/projects/tether/sim-editor.jpg
     alt: The team's web-based simulator replaying a ladder climb
-    caption: The team's simulator replaying a ladder climb
+    caption: Another early attempt, a ladder climb replayed in the team's simulator
 facts:
   - label: Role
     value: Hardware project manager and co-project manager, with software PM Steve Lu
